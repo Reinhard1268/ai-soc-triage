@@ -1,0 +1,42 @@
+[
+  {
+    "id": "alert-b01-001",
+    "@timestamp": "2024-11-15T02:34:12.000Z",
+    "rule": { "id": "5710", "level": 12, "description": "SSHD brute force attack followed by successful login" },
+    "agent": { "name": "web-server-01", "ip": "192.168.1.50", "id": "001" },
+    "data": { "srcip": "45.33.32.156", "dstport": "22", "dstuser": "root" },
+    "full.log": "Accepted password for root from 45.33.32.156 port 54321 ssh2 (after 47 failures)"
+  },
+  {
+    "id": "alert-b01-002",
+    "@timestamp": "2024-11-15T03:12:44.000Z",
+    "rule": { "id": "92001", "level": 15, "description": "Mimikatz credential dumping tool detected on endpoint" },
+    "agent": { "name": "workstation-finance-03", "ip": "192.168.1.103", "id": "004" },
+    "data": { "win.eventdata.image": "C:\\Windows\\Temp\\mimi.exe", "win.eventdata.commandLine": "mimikatz sekurlsa::logonpasswords", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+    "full.log": "Process Create: RuleName=Mimikatz Image=C:\\Windows\\Temp\\mimi.exe CommandLine=mimikatz sekurlsa::logonpasswords ParentImage=C:\\Windows\\System32\\cmd.exe"
+  },
+  {
+    "id": "alert-b01-003",
+    "@timestamp": "2024-11-15T04:05:29.000Z",
+    "rule": { "id": "92100", "level": 12, "description": "Suspicious encoded PowerShell command detected" },
+    "agent": { "name": "workstation-hr-07", "ip": "192.168.1.107", "id": "007" },
+    "data": { "win.eventdata.commandLine": "powershell.exe -enc JABjACAAPQAgAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABTAHkAcwB0AGUAbQAuAE4AZQB0AC4AVwBlAGIAQwBsAGkAZQBuAHQA", "win.eventdata.parentImage": "C:\\Windows\\System32\\wscript.exe", "dstuser": "jdoe" },
+    "full.log": "ProcessCreate: powershell.exe -enc JABjACAA... ParentImage=wscript.exe User=jdoe"
+  },
+  {
+    "id": "alert-b01-004",
+    "@timestamp": "2024-11-15T05:22:01.000Z",
+    "rule": { "id": "87105", "level": 15, "description": "Ransomware: mass file encryption behavior detected via FIM" },
+    "agent": { "name": "fileserver-01", "ip": "192.168.1.200", "id": "010" },
+    "data": { "syscheck.path": "D:\\shares\\finance", "syscheck.changed_attributes": ["md5", "sha256", "size"], "syscheck.event": "modified", "syscheck.uname_after": "svc_backup" },
+    "full.log": "FIM: 247 files modified in D:\\shares\\finance within 60 seconds. Extensions changed to .locked. User: svc_backup"
+  },
+  {
+    "id": "alert-b01-005",
+    "@timestamp": "2024-11-15T03:45:18.000Z",
+    "rule": { "id": "92200", "level": 13, "description": "PsExec remote execution tool detected — potential lateral movement" },
+    "agent": { "name": "workstation-finance-03", "ip": "192.168.1.103", "id": "004" },
+    "data": { "win.eventdata.image": "C:\\Windows\\System32\\PSEXESVC.exe", "win.eventdata.targetObject": "\\\\dc-01\\ADMIN$", "srcip": "192.168.1.103", "dstip": "192.168.1.10", "dstuser": "Administrator" },
+    "full.log": "PsExec service PSEXESVC.exe started on DC-01 from 192.168.1.103 as Administrator via SMB"
+  }
+]

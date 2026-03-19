@@ -1,0 +1,77 @@
+[
+  {
+    "alert_id": "alert-b02-006",
+    "correct_severity": "MEDIUM",
+    "correct_mitre": "T1046",
+    "correct_classification": "Internal Network Reconnaissance — Port Scan",
+    "correct_actions": [
+      "Identify what software is running on dev-workstation-12 that initiated the scan",
+      "Check if this is authorized pen test activity via change management",
+      "Review recent logins to dev-workstation-12",
+      "Check if any vulnerable services were identified and targeted post-scan",
+      "Add detection rule tuning if recurring authorized scans cause noise"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "Could be authorized pen test or developer tool scan — investigate before escalating"
+  },
+  {
+    "alert_id": "alert-b02-007",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1136.002",
+    "correct_classification": "Unauthorized Domain Account Creation with Elevated Privileges",
+    "correct_actions": [
+      "Immediately disable account helpdesk_temp99",
+      "Interview jdoe — was this authorized?",
+      "Check if helpdesk_temp99 was used to log in anywhere",
+      "Review jdoe's recent activity for signs of compromise",
+      "Audit all admin accounts created in past 7 days"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "SeDebugPrivilege on a new account named 'temp99' is highly suspicious — not normal IT practice"
+  },
+  {
+    "alert_id": "alert-b02-008",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1048.002",
+    "correct_classification": "Data Exfiltration — 2GB Outbound Transfer to Known Malicious IP",
+    "correct_actions": [
+      "Block outbound connection to 185.220.101.47 immediately at firewall",
+      "Identify what data was sent — check web server access logs",
+      "Determine if web-server-01 was compromised (correlate with other alerts)",
+      "Check AbuseIPDB for 185.220.101.47 reputation",
+      "Engage DLP team for data classification of transferred content"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "2GB at 22:14 to a Tor exit node IP — this is active data exfiltration"
+  },
+  {
+    "alert_id": "alert-b02-009",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1071.001",
+    "correct_classification": "Cobalt Strike Beacon Detected — Active C2 Framework",
+    "correct_actions": [
+      "Immediately isolate workstation-sales-05",
+      "Block C2 communication — identify IP/domain from beacon config",
+      "Full memory forensics to recover Cobalt Strike config",
+      "Check for lateral movement from this host to others",
+      "Engage IR team — Cobalt Strike indicates advanced threat actor"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "Cobalt Strike in YARA is essentially certain true positive — CRITICAL, major incident"
+  },
+  {
+    "alert_id": "alert-b02-010",
+    "correct_severity": "MEDIUM",
+    "correct_mitre": "T1110.001",
+    "correct_classification": "RDP Brute Force Attempt — Not Yet Successful",
+    "correct_actions": [
+      "Block source IP 103.42.58.211 at perimeter",
+      "Verify no successful login occurred after the failed attempts",
+      "Enable account lockout policy if not already enabled",
+      "Consider geo-blocking if RDP not needed from foreign IPs",
+      "Monitor for continued attempts from different IPs"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "312 failures, no success yet — MEDIUM. Escalate to HIGH if any success detected."
+  }
+]

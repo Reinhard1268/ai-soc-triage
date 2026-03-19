@@ -1,0 +1,331 @@
+<!-- frontend/dashboard/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI SOC Triage Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-title">
+    AI SOC Triage &mdash; Powered by <span>Llama3</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <span id="ws-status" style="font-size:11px;color:#64748b;">Connecting...</span>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      LIVE
+    </div>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-box">
+    <div class="stat-label">Alerts Today</div>
+    <div class="stat-value" id="stat-total">0</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Triaged</div>
+    <div class="stat-value accent" id="stat-triaged">0</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Escalated</div>
+    <div class="stat-value orange" id="stat-escalated">0</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Avg Response</div>
+    <div class="stat-value green" id="stat-avgtime">—</div>
+  </div>
+  <div class="stat-box">
+    <div class="stat-label">Accuracy</div>
+    <div class="stat-value" id="stat-accuracy">—</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Left: Alert Feed -->
+  <div class="feed-panel">
+    <div class="panel-header">Live Alert Feed</div>
+    <div class="alert-list" id="alert-list"></div>
+  </div>
+
+  <!-- Right: Detail Panel -->
+  <div class="detail-panel">
+    <div class="panel-header">Alert Detail</div>
+    <div class="detail-scroll" id="detail-panel">
+      <div class="detail-empty">
+        <svg width="40" height="40" fill="none" stroke="#64748b" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <span>Select an alert to view triage details</span>
+      </div>
+    </div>
+    <div class="perf-panel">
+      <div class="panel-header" style="margin-bottom:8px;">Model Performance</div>
+      <div class="perf-grid">
+        <div class="perf-item">
+          <div class="perf-label">Accuracy Rate</div>
+          <div class="perf-value" id="perf-accuracy">—</div>
+        </div>
+        <div class="perf-item">
+          <div class="perf-label">Avg Inference</div>
+          <div class="perf-value" id="perf-inference">—</div>
+        </div>
+        <div class="perf-item">
+          <div class="perf-label">Alerts/hr</div>
+          <div class="perf-value" id="perf-rate">—</div>
+        </div>
+        <div class="perf-item">
+          <div class="perf-label">FP Detected</div>
+          <div class="perf-value" id="perf-fp">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+let API_TOKEN = '';
+const alerts = {};
+let selectedId = null;
+let alertsPerHour = 0;
+let alertsThisHour = 0;
+let hourStart = Date.now();
+let fpCount = 0;
+
+async function init() {
+  try {
+    const apiKey = localStorage.getItem('soc_api_key') || prompt('Enter API Key:');
+    if (apiKey) localStorage.setItem('soc_api_key', apiKey);
+    const res = await fetch(`${API}/auth/token?api_key=${apiKey}`, { method: 'POST' });
+    const data = await res.json();
+    API_TOKEN = data.access_token;
+    connectWebSocket();
+    loadExistingAlerts();
+    setInterval(refreshStats, 15000);
+    refreshStats();
+  } catch (e) {
+    document.getElementById('ws-status').textContent = 'Auth failed';
+  }
+}
+
+function connectWebSocket() {
+  const ws = new WebSocket(`ws://localhost:8000/ws/alerts`);
+  ws.onopen = () => { document.getElementById('ws-status').textContent = 'Connected'; };
+  ws.onmessage = (e) => { handleWsEvent(JSON.parse(e.data)); };
+  ws.onclose = () => {
+    document.getElementById('ws-status').textContent = 'Reconnecting...';
+    setTimeout(connectWebSocket, 3000);
+  };
+}
+
+function handleWsEvent(event) {
+  if (event.event === 'alert_received') {
+    addAlertToFeed(event.alert_id, null);
+    alertsThisHour++;
+  } else if (event.event === 'triage_complete') {
+    updateAlertInFeed(event.alert_id, event.result);
+    if (event.result?.is_false_positive) fpCount++;
+  }
+}
+
+async function loadExistingAlerts() {
+  try {
+    const res = await fetch(`${API}/api/alerts?limit=20`, {
+      headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+    });
+    const data = await res.json();
+    for (const a of (data.alerts || []).reverse()) {
+      const triage = typeof a.triage_result === 'string'
+        ? JSON.parse(a.triage_result) : a.triage_result;
+      addAlertToFeed(a.id, triage, a);
+    }
+  } catch (e) { console.error('Load existing alerts failed', e); }
+}
+
+async function refreshStats() {
+  try {
+    const res = await fetch(`${API}/api/stats`, {
+      headers: { 'Authorization': `Bearer ${API_TOKEN}` }
+    });
+    const s = await res.json();
+    document.getElementById('stat-total').textContent = s.alerts_today;
+    document.getElementById('stat-triaged').textContent = s.triaged_today;
+    document.getElementById('stat-escalated').textContent = s.escalated_today;
+    document.getElementById('stat-avgtime').textContent =
+      s.avg_triage_time_seconds ? s.avg_triage_time_seconds.toFixed(1) + 's' : '—';
+    const acc = s.accuracy_rate;
+    document.getElementById('stat-accuracy').textContent = acc ? (acc * 100).toFixed(0) + '%' : '—';
+    document.getElementById('perf-accuracy').textContent = acc ? (acc * 100).toFixed(0) + '%' : '—';
+    document.getElementById('perf-inference').textContent =
+      s.avg_triage_time_seconds ? s.avg_triage_time_seconds.toFixed(1) + 's' : '—';
+
+    const elapsed = (Date.now() - hourStart) / 3600000;
+    alertsPerHour = elapsed > 0 ? Math.round(alertsThisHour / elapsed) : 0;
+    document.getElementById('perf-rate').textContent = alertsPerHour;
+    document.getElementById('perf-fp').textContent = fpCount;
+  } catch (e) {}
+}
+
+function addAlertToFeed(alertId, triage, alertData) {
+  if (alerts[alertId]) return;
+  const ts = alertData?.timestamp || new Date().toISOString();
+  const timeStr = new Date(ts).toLocaleTimeString();
+  const ruleDesc = alertData?.rule_description || 'Incoming Alert';
+  const agentName = alertData?.agent_name || '...';
+  const severity = triage?.severity || 'UNKNOWN';
+  alerts[alertId] = { triage, alertData };
+
+  const el = document.createElement('div');
+  el.className = 'alert-item';
+  el.id = `alert-${alertId}`;
+  el.onclick = () => selectAlert(alertId);
+
+  if (!triage) {
+    el.innerHTML = `
+      <div class="alert-item-header">
+        <span class="severity-badge severity-UNKNOWN">New</span>
+        <span class="alert-rule">${ruleDesc}</span>
+        <span class="alert-time">${timeStr}</span>
+      </div>
+      <div class="alert-agent">${agentName}</div>
+      <div class="triage-spinner" id="spinner-${alertId}">
+        <div class="spinner"></div> AI Triaging...
+      </div>`;
+  } else {
+    el.innerHTML = renderAlertItem(alertId, triage, ruleDesc, agentName, timeStr);
+  }
+
+  const list = document.getElementById('alert-list');
+  list.insertBefore(el, list.firstChild);
+}
+
+function updateAlertInFeed(alertId, triage) {
+  alerts[alertId] = { ...alerts[alertId], triage };
+  const el = document.getElementById(`alert-${alertId}`);
+  if (!el) return;
+  const ad = alerts[alertId].alertData;
+  const ts = ad?.timestamp || new Date().toISOString();
+  const timeStr = new Date(ts).toLocaleTimeString();
+  el.innerHTML = renderAlertItem(alertId, triage, ad?.rule_description || 'Alert', ad?.agent_name || '', timeStr);
+  if (selectedId === alertId) renderDetail(alertId);
+}
+
+function renderAlertItem(alertId, triage, rule, agent, time) {
+  const sev = triage?.severity || 'UNKNOWN';
+  const verdict = triage?.final_verdict || '';
+  return `
+    <div class="alert-item-header">
+      <span class="severity-badge severity-${sev}">${sev}</span>
+      <span class="alert-rule">${rule}</span>
+      <span class="alert-time">${time}</span>
+    </div>
+    <div class="alert-agent">${agent} &mdash; ${triage?.classification || ''}</div>
+    ${verdict ? `<div style="margin-top:4px;"><span class="verdict-badge verdict-${verdict}">${verdict}</span></div>` : ''}`;
+}
+
+function selectAlert(alertId) {
+  document.querySelectorAll('.alert-item').forEach(e => e.classList.remove('selected'));
+  const el = document.getElementById(`alert-${alertId}`);
+  if (el) el.classList.add('selected');
+  selectedId = alertId;
+  renderDetail(alertId);
+}
+
+function renderDetail(alertId) {
+  const { triage } = alerts[alertId] || {};
+  const panel = document.getElementById('detail-panel');
+  if (!triage) {
+    panel.innerHTML = `<div class="detail-empty"><div class="spinner" style="width:24px;height:24px;border-width:3px;"></div><span>AI is triaging this alert...</span></div>`;
+    return;
+  }
+  const sev = triage.severity || 'UNKNOWN';
+  const confPct = Math.round((triage.confidence || 0) * 100);
+  const confColor = confPct >= 80 ? '#22c55e' : confPct >= 60 ? '#eab308' : '#ef4444';
+  const mitre = triage.mitre_technique || '';
+  const mitreName = triage.mitre_technique_name || '';
+  const actions = (triage.recommended_actions || []).map((a,i) =>
+    `<li><span style="color:#3b82f6;font-weight:700;">${i+1}.</span> ${a}</li>`
+  ).join('');
+  const verdict = triage.final_verdict || '';
+  const thehive = triage.thehive_case_id
+    ? `<a href="http://localhost:9000/cases/${triage.thehive_case_id}/details" target="_blank"
+         style="color:#06b6d4;font-size:12px;">Open Case ${triage.thehive_case_id} in TheHive ↗</a>`
+    : '<span style="color:#64748b;font-size:12px;">No TheHive case</span>';
+
+  panel.innerHTML = `
+    <div class="detail-section">
+      <div class="alert-item-header" style="margin-bottom:8px;">
+        <span class="severity-badge severity-${sev}">${sev}</span>
+        ${verdict ? `<span class="verdict-badge verdict-${verdict}">${verdict}</span>` : ''}
+        <span style="font-size:11px;color:#64748b;">Confidence: ${confPct}%</span>
+      </div>
+      <div class="confidence-bar">
+        <div class="confidence-fill" style="width:${confPct}%;background:${confColor};"></div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Classification</div>
+      <div class="detail-card" style="font-size:13px;font-weight:600;">${triage.classification || '—'}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">MITRE ATT&CK</div>
+      <div class="detail-card">
+        <a class="mitre-link"
+           href="https://attack.mitre.org/techniques/${mitre.replace('.','/')}"
+           target="_blank">${mitre}</a>
+        <span style="color:#94a3b8;margin-left:8px;font-size:12px;">${mitreName}</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">AI Summary</div>
+      <div class="detail-card" style="line-height:1.6;font-size:12px;color:#cbd5e1;">${triage.summary || '—'}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Recommended Actions</div>
+      <div class="detail-card">
+        <ul class="actions-list">${actions}</ul>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">TheHive Integration</div>
+      <div class="detail-card">${thehive}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Analyst Feedback</div>
+      <div class="feedback-row">
+        <button class="btn btn-correct" onclick="submitFeedback('${alertId}', true)">✓ Correct</button>
+        <button class="btn btn-wrong" onclick="submitFeedback('${alertId}', false)">✗ Wrong</button>
+      </div>
+    </div>`;
+}
+
+async function submitFeedback(alertId, correct) {
+  try {
+    await fetch(`${API}/api/alerts/${alertId}/feedback`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ correct, notes: correct ? 'Analyst confirmed correct' : 'Analyst marked incorrect' })
+    });
+    const btns = document.querySelectorAll('.btn-correct, .btn-wrong');
+    btns.forEach(b => b.disabled = true);
+    const fb = document.querySelector('.feedback-row');
+    if (fb) fb.innerHTML = `<div style="color:#22c55e;font-size:12px;font-weight:600;">✓ Feedback recorded</div>`;
+  } catch (e) { alert('Feedback failed: ' + e.message); }
+}
+
+init();
+</script>
+</body>
+</html>

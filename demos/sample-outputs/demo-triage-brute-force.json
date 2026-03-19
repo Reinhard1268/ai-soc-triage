@@ -1,0 +1,31 @@
+{
+  "alert_id": "demo-bf-001",
+  "severity": "HIGH",
+  "confidence": 0.94,
+  "classification": "Brute Force SSH Attack — Successful Root Login Achieved",
+  "mitre_technique": "T1110.001",
+  "mitre_technique_name": "Password Guessing",
+  "summary": "A brute force SSH attack from 45.33.32.156 successfully authenticated as root on web-server-01 after 47 failed attempts over 120 seconds. This represents a confirmed Initial Access event — the attacker now has full root shell access on the server. Immediate isolation and credential rotation are required to prevent lateral movement and data exfiltration.",
+  "recommended_actions": [
+    "1. IMMEDIATELY isolate web-server-01 from the network to stop active attacker session",
+    "2. Reset root password and disable PasswordAuthentication in /etc/ssh/sshd_config",
+    "3. Review /var/log/auth.log and bash_history for commands executed after successful login",
+    "4. Check for new backdoor accounts, cron jobs, or SSH authorized_keys files",
+    "5. Block source IP 45.33.32.156 at perimeter firewall and check for other hosts contacted"
+  ],
+  "evidence_summary": {
+    "key_indicators": "45.33.32.156, root account, SSH port 22, 47 failed attempts",
+    "attack_stage": "Initial Access",
+    "urgency": "IMMEDIATE"
+  },
+  "enrichment_needed": ["geoip", "reputation", "related_alerts"],
+  "escalate_to_human": true,
+  "is_false_positive": false,
+  "fp_probability": 0.03,
+  "triage_time_seconds": 4.2,
+  "thehive_case_created": true,
+  "thehive_case_id": "~124",
+  "final_verdict": "ESCALATE",
+  "pipeline_stages": ["triage", "enrichment", "fp_analysis", "thehive_push"],
+  "total_pipeline_time_seconds": 6.8
+}

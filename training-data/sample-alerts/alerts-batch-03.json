@@ -1,0 +1,42 @@
+[
+  {
+    "id": "alert-b03-011",
+    "@timestamp": "2024-11-17T13:25:44.000Z",
+    "rule": { "id": "88010", "level": 12, "description": "DNS tunneling detected by Zeek — high query volume to single domain" },
+    "agent": { "name": "zeek-sensor-01", "ip": "192.168.1.254", "id": "020" },
+    "data": { "srcip": "192.168.1.103", "dns_query": "c2exfil.iodine.attacker.io", "query_count": "847", "avg_query_length": "220", "protocol": "DNS" },
+    "full.log": "Zeek dns_tunneling: 192.168.1.103 sent 847 DNS queries to c2exfil.iodine.attacker.io avg_length=220 bytes in 300s"
+  },
+  {
+    "id": "alert-b03-012",
+    "@timestamp": "2024-11-17T01:03:17.000Z",
+    "rule": { "id": "88020", "level": 14, "description": "C2 beaconing behavior detected by Zeek — periodic connection intervals" },
+    "agent": { "name": "zeek-sensor-01", "ip": "192.168.1.254", "id": "020" },
+    "data": { "srcip": "192.168.1.105", "dstip": "45.142.212.100", "dstport": "443", "beacon_interval_seconds": "60", "jitter": "0.02", "connection_count": "72" },
+    "full.log": "Zeek beaconing: 192.168.1.105 → 45.142.212.100:443 interval=60s jitter=2% over 72h (Project 5 Zeek NSM detection)"
+  },
+  {
+    "id": "alert-b03-013",
+    "@timestamp": "2024-11-17T03:41:09.000Z",
+    "rule": { "id": "99001", "level": 15, "description": "AWS root account login detected via CloudTrail" },
+    "agent": { "name": "cloud-soc-aws", "ip": "10.0.0.1", "id": "030" },
+    "data": { "aws.userIdentity.type": "Root", "aws.sourceIPAddress": "89.207.132.170", "aws.eventName": "ConsoleLogin", "aws.region": "ca-central-1", "aws.mfaUsed": "No" },
+    "full.log": "CloudTrail: Root account ConsoleLogin from 89.207.132.170 in ca-central-1 WITHOUT MFA at 03:41 UTC (Project 6 Cloud SOC)"
+  },
+  {
+    "id": "alert-b03-014",
+    "@timestamp": "2024-11-17T07:15:33.000Z",
+    "rule": { "id": "99010", "level": 12, "description": "Azure impossible travel — login from two geographically distant locations" },
+    "agent": { "name": "cloud-soc-azure", "ip": "10.0.0.2", "id": "031" },
+    "data": { "azure.userPrincipalName": "ceo@company.ca", "azure.location_1": "Toronto, ON", "azure.location_2": "Moscow, Russia", "azure.time_diff_minutes": "12", "azure.risk_level": "high" },
+    "full.log": "Azure AD: Impossible travel for ceo@company.ca — Toronto (07:03) then Moscow (07:15) — 12 minute gap (Project 6)"
+  },
+  {
+    "id": "alert-b03-015",
+    "@timestamp": "2024-11-17T11:55:02.000Z",
+    "rule": { "id": "92400", "level": 15, "description": "Container escape attempt detected — privileged container with host mount" },
+    "agent": { "name": "docker-host-01", "ip": "192.168.1.150", "id": "015" },
+    "data": { "container_id": "a1b2c3d4e5f6", "container_image": "nginx:latest", "escape_method": "privileged_mount", "host_path_mounted": "/etc/shadow", "dstuser": "www-data" },
+    "full.log": "Falco: Container a1b2c3d4e5f6 (nginx:latest) attempting to read /etc/shadow via privileged host mount — potential container escape"
+  }
+]

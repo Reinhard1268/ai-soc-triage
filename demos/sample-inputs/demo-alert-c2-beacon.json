@@ -1,0 +1,27 @@
+{
+  "id": "demo-c2-001",
+  "@timestamp": "2024-11-20T08:03:17.000Z",
+  "rule": {
+    "id": "88020",
+    "level": 14,
+    "description": "C2 beaconing behavior detected by Zeek NSM — periodic HTTPS connections with low jitter",
+    "groups": ["network", "c2", "beaconing", "zeek"]
+  },
+  "agent": {
+    "id": "020",
+    "name": "zeek-sensor-01",
+    "ip": "192.168.1.254"
+  },
+  "data": {
+    "srcip": "192.168.1.105",
+    "dstip": "45.142.212.100",
+    "dstport": "443",
+    "protocol": "HTTPS",
+    "beacon_interval_seconds": "60",
+    "jitter_percent": "0.02",
+    "connection_count": "72",
+    "total_bytes_sent": "14400",
+    "detection_method": "Zeek beaconing script — Project 5 NSM"
+  },
+  "full.log": "Zeek beaconing_detector.zeek: Host 192.168.1.105 → 45.142.212.100:443 interval=60s jitter=2% connections=72 duration=72h avg_bytes=200 bytes/connection — HIGH CONFIDENCE C2 BEACON"
+}

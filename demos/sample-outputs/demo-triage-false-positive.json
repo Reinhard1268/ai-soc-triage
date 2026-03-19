@@ -1,0 +1,38 @@
+{
+  "alert_id": "demo-fp-001",
+  "severity": "LOW",
+  "confidence": 0.88,
+  "classification": "Authorized Service Account Creation — Prometheus Monitoring",
+  "mitre_technique": "T1136.001",
+  "mitre_technique_name": "Local Account",
+  "summary": "Account svc_monitoring_agent was created by svc_deployment on DC-01 during business hours with a valid change ticket (CHANGE-2024-1120-004) and a clear description of 'Prometheus monitoring service account'. The creation method, account name, timing, and change ticket all indicate this is a routine authorized deployment activity rather than a malicious account creation.",
+  "recommended_actions": [
+    "1. Verify change ticket CHANGE-2024-1120-004 is valid and approved",
+    "2. No further action required if ticket is confirmed",
+    "3. Consider adding svc_deployment to a whitelist for future monitoring events"
+  ],
+  "evidence_summary": {
+    "key_indicators": "svc_monitoring_agent, svc_deployment, CHANGE-2024-1120-004, business hours",
+    "attack_stage": "Persistence",
+    "urgency": "LOW"
+  },
+  "enrichment_needed": [],
+  "escalate_to_human": false,
+  "is_false_positive": true,
+  "fp_probability": 0.91,
+  "fp_reasoning": "Multiple FP indicators: (1) Created during business hours 10:15 AM, (2) Created by svc_deployment — a service account, not an interactive user, (3) Account name clearly describes its purpose 'svc_monitoring_agent', (4) Description explicitly names Prometheus, (5) Change ticket reference present. All indicators point to authorized IT deployment.",
+  "tuning_recommendation": {
+    "action": "WHITELIST",
+    "details": "Whitelist service account creations by svc_deployment when a change ticket reference is present in the command",
+    "rule_id": "5902",
+    "condition": "if win.eventdata.subjectUserName == 'svc_deployment' AND win.eventdata.commandLine contains 'CHANGE-'"
+  },
+  "auto_suppressed": true,
+  "auto_suppressed_reason": "FP probability 0.91 >= threshold 0.85",
+  "triage_time_seconds": 3.1,
+  "thehive_case_created": false,
+  "final_verdict": "AUTO-CLOSE",
+  "pipeline_stages": ["triage", "fp_analysis"],
+  "total_pipeline_time_seconds": 4.2
+}
+

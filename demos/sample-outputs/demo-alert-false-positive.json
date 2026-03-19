@@ -1,0 +1,24 @@
+{
+  "id": "demo-fp-001",
+  "@timestamp": "2024-11-20T10:15:33.000Z",
+  "rule": {
+    "id": "5902",
+    "level": 10,
+    "description": "System user account created",
+    "groups": ["account_creation", "windows"]
+  },
+  "agent": {
+    "id": "002",
+    "name": "dc-01",
+    "ip": "192.168.1.10"
+  },
+  "data": {
+    "win.eventdata.targetUserName": "svc_monitoring_agent",
+    "win.eventdata.subjectUserName": "svc_deployment",
+    "win.eventdata.subjectDomainName": "CORP",
+    "win.eventdata.targetAccountType": "Service Account",
+    "win.eventdata.commandLine": "New-ADUser -Name svc_monitoring_agent -Description 'Prometheus monitoring service account' -PasswordNeverExpires $true",
+    "deployment_ticket": "CHANGE-2024-1120-004"
+  },
+  "full.log": "EventID 4720: Account svc_monitoring_agent created by svc_deployment (CORP) with description 'Prometheus monitoring service account' during business hours — change ticket CHANGE-2024-1120-004"
+}

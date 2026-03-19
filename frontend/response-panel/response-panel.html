@@ -1,0 +1,247 @@
+<!-- frontend/response-panel/response-panel.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Response Panel — AI SOC Triage</title>
+  <style>
+    :root {
+      --bg: #0a0e1a; --bg2: #111827; --bg3: #1a2235;
+      --border: #2d3a55; --text: #e2e8f0; --muted: #64748b;
+      --cyan: #06b6d4; --blue: #3b82f6; --red: #ef4444;
+      --orange: #f97316; --green: #22c55e; --yellow: #eab308;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui; font-size: 14px; }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
+    h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-bottom: 24px; }
+    .section { margin-bottom: 24px; }
+    .section-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .checklist-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .checklist-item:last-child { border-bottom: none; }
+    input[type=checkbox] { accent-color: var(--green); width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; cursor: pointer; }
+    .item-label { font-size: 12px; line-height: 1.5; }
+    .item-label.done { text-decoration: line-through; color: var(--muted); }
+    .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 8px 0; }
+    .progress-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.4s ease; }
+    .progress-text { font-size: 11px; color: var(--muted); }
+    .integration-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .int-btn {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 6px;
+      padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s;
+    }
+    .int-btn:hover { border-color: var(--cyan); }
+    .int-btn-icon { font-size: 20px; margin-bottom: 6px; }
+    .int-btn-title { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+    .int-btn-desc { font-size: 10px; color: var(--muted); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .dot-green { background: var(--green); }
+    .dot-red { background: var(--red); }
+    .dot-yellow { background: var(--yellow); }
+    .escalation-form input, .escalation-form textarea, .escalation-form select {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 5px; padding: 8px 10px; font-size: 12px; margin-top: 4px; margin-bottom: 10px;
+    }
+    .escalation-form textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+    .submit-btn {
+      background: rgba(239,68,68,0.2); color: var(--red); border: 1px solid rgba(239,68,68,0.4);
+      padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    .submit-btn:hover { opacity: 0.8; }
+    #action-log { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #94a3b8; line-height: 1.8; max-height: 150px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>🛡 Analyst Response Panel</h2>
+  <div class="subtitle" id="alert-subtitle">No alert selected. Open from dashboard.</div>
+
+  <!-- Action Checklist -->
+  <div class="section">
+    <div class="section-title">Recommended Actions Checklist</div>
+    <div class="card">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      <div class="progress-text" id="progress-text">0 / 0 actions completed</div>
+      <div id="actions-checklist" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Evidence Collection -->
+  <div class="section">
+    <div class="section-title">Evidence Collection Checklist</div>
+    <div class="card">
+      <div class="checklist-item">
+        <input type="checkbox" id="ev1" onchange="updateEvidence()">
+        <label class="item-label" for="ev1">Capture raw alert JSON from Elasticsearch (Project 1)</label>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="ev2" onchange="updateEvidence()">
+        <label class="item-label" for="ev2">Export Wazuh agent logs for affected host</label>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="ev3" onchange="updateEvidence()">
+        <label class="item-label" for="ev3">Capture Zeek network logs for src/dst IPs (Project 5)</label>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="ev4" onchange="updateEvidence()">
+        <label class="item-label" for="ev4">Export Sysmon process tree (Project 4 Threat Hunting)</label>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="ev5" onchange="updateEvidence()">
+        <label class="item-label" for="ev5">Run YARA scan on affected endpoint (Project 7 Malware)</label>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="ev6" onchange="updateEvidence()">
+        <label class="item-label" for="ev6">Pull vulnerability scan results for host (Project 9)</label>
+      </div>
+      <div class="checklist-item">
+        <input type="checkbox" id="ev7" onchange="updateEvidence()">
+        <label class="item-label" for="ev7">Screenshot AI triage results and TheHive case</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Integration Buttons -->
+  <div class="section">
+    <div class="section-title">Integration Actions</div>
+    <div class="integration-grid">
+      <button class="int-btn" onclick="triggerContainment()">
+        <div class="int-btn-icon">🔒</div>
+        <div class="int-btn-title">Run Containment</div>
+        <div class="int-btn-desc">Triggers SOAR playbook (Project 3)</div>
+      </button>
+      <button class="int-btn" onclick="collectEvidence()">
+        <div class="int-btn-icon">🗂</div>
+        <div class="int-btn-title">Collect Evidence</div>
+        <div class="int-btn-desc">Runs evidence collector (Project 3)</div>
+      </button>
+      <button class="int-btn" onclick="blockIP()">
+        <div class="int-btn-icon">🚫</div>
+        <div class="int-btn-title">Block IP</div>
+        <div class="int-btn-desc">Wazuh active response (Project 1)</div>
+      </button>
+      <button class="int-btn" onclick="openVulnDashboard()">
+        <div class="int-btn-icon">🔎</div>
+        <div class="int-btn-title">Vuln Dashboard</div>
+        <div class="int-btn-desc">Check asset vulns (Project 9)</div>
+      </button>
+      <button class="int-btn" onclick="runHuntQuery()">
+        <div class="int-btn-icon">🏹</div>
+        <div class="int-btn-title">Run Hunt Query</div>
+        <div class="int-btn-desc">Kibana KQL hunt (Project 4)</div>
+      </button>
+      <button class="int-btn" onclick="openTheHive()">
+        <div class="int-btn-icon">🐝</div>
+        <div class="int-btn-title">Open TheHive</div>
+        <div class="int-btn-desc">View/update case</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Escalation Form -->
+  <div class="section">
+    <div class="section-title">Escalate to Senior Analyst</div>
+    <div class="card escalation-form">
+      <label style="font-size:11px;color:#64748b;font-weight:600;">PRIORITY</label>
+      <select id="esc-priority">
+        <option value="P1">P1 — Critical (respond immediately)</option>
+        <option value="P2">P2 — High (respond within 1 hour)</option>
+        <option value="P3">P3 — Medium (respond within 4 hours)</option>
+      </select>
+      <label style="font-size:11px;color:#64748b;font-weight:600;">REASON FOR ESCALATION</label>
+      <textarea id="esc-reason" placeholder="Describe why this requires senior review..."></textarea>
+      <button class="submit-btn" onclick="submitEscalation()">🔴 Submit Escalation</button>
+    </div>
+  </div>
+
+  <!-- Action Log -->
+  <div class="section">
+    <div class="section-title">Action Log</div>
+    <div class="card">
+      <div id="action-log">— No actions taken yet —</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const alertId = params.get('id');
+let actions = [];
+let log = [];
+
+function logAction(msg) {
+  const ts = new Date().toLocaleTimeString();
+  log.unshift(`[${ts}] ${msg}`);
+  document.getElementById('action-log').textContent = log.join('\n');
+}
+
+function updateProgress() {
+  const checks = document.querySelectorAll('#actions-checklist input[type=checkbox]');
+  const total = checks.length;
+  const done = [...checks].filter(c => c.checked).length;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${done} / ${total} actions completed`;
+  [...checks].forEach((c, i) => {
+    const lbl = document.querySelector(`label[for="act${i}"]`);
+    if (lbl) lbl.className = 'item-label' + (c.checked ? ' done' : '');
+  });
+}
+
+function updateEvidence() { logAction('Evidence item updated'); }
+
+function loadActionsFromLocalStorage() {
+  if (!alertId) return;
+  const raw = localStorage.getItem(`triage_${alertId}`);
+  if (!raw) {
+    document.getElementById('alert-subtitle').textContent = 'Alert ID: ' + (alertId || 'none');
+    return;
+  }
+  const t = JSON.parse(raw);
+  actions = t.recommended_actions || [];
+  document.getElementById('alert-subtitle').textContent =
+    `Alert: ${alertId} | ${t.classification || ''} | Verdict: ${t.final_verdict || '—'}`;
+  const list = document.getElementById('actions-checklist');
+  actions.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'checklist-item';
+    div.innerHTML = `
+      <input type="checkbox" id="act${i}" onchange="updateProgress()">
+      <label class="item-label" for="act${i}">${a}</label>`;
+    list.appendChild(div);
+  });
+  updateProgress();
+}
+
+function triggerContainment() {
+  logAction('SOAR containment playbook triggered (Project 3 — Shuffle)');
+  alert('Containment playbook triggered in Shuffle SOAR. Check Project 3 for status.');
+}
+function collectEvidence() {
+  logAction('Evidence collector started (Project 3 script)');
+  alert('Evidence collection script started. Output in /evidence/ directory.');
+}
+function blockIP() {
+  const ip = prompt('Enter IP to block:');
+  if (ip) { logAction(`Wazuh active response: block IP ${ip}`); alert(`Block command sent to Wazuh for IP: ${ip}`); }
+}
+function openVulnDashboard() { window.open('http://localhost:5000', '_blank'); logAction('Opened Project 9 Vulnerability Dashboard'); }
+function runHuntQuery() { window.open('http://localhost:5601', '_blank'); logAction('Opened Kibana for threat hunting (Project 4)'); }
+function openTheHive() { window.open('http://localhost:9000', '_blank'); logAction('Opened TheHive'); }
+
+function submitEscalation() {
+  const priority = document.getElementById('esc-priority').value;
+  const reason = document.getElementById('esc-reason').value;
+  if (!reason.trim()) { alert('Please provide a reason for escalation.'); return; }
+  logAction(`Escalation submitted: ${priority} — ${reason.substring(0, 50)}...`);
+  alert(`Escalation submitted (${priority}). Senior analyst notified.`);
+  document.getElementById('esc-reason').value = '';
+}
+
+loadActionsFromLocalStorage();
+logAction('Response panel loaded for alert: ' + (alertId || 'none'));
+</script>
+</body>
+</html>

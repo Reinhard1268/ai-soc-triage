@@ -1,0 +1,42 @@
+[
+  {
+    "id": "alert-b02-006",
+    "@timestamp": "2024-11-16T10:15:33.000Z",
+    "rule": { "id": "40101", "level": 8, "description": "Host-based port scan detected from internal source" },
+    "agent": { "name": "dev-workstation-12", "ip": "192.168.1.112", "id": "012" },
+    "data": { "srcip": "192.168.1.112", "dstip": "192.168.1.0/24", "dstport_list": "22,80,443,3389,445,8080,3306", "scan_type": "SYN" },
+    "full.log": "Nmap SYN scan from 192.168.1.112 targeting 192.168.1.0/24 ports 22,80,443,3389,445 — 254 hosts in 30s"
+  },
+  {
+    "id": "alert-b02-007",
+    "@timestamp": "2024-11-16T14:02:57.000Z",
+    "rule": { "id": "5902", "level": 12, "description": "New administrator account created" },
+    "agent": { "name": "dc-01", "ip": "192.168.1.10", "id": "002" },
+    "data": { "win.eventdata.targetUserName": "helpdesk_temp99", "win.eventdata.subjectUserName": "jdoe", "win.eventdata.privilegeList": "SeDebugPrivilege,SeBackupPrivilege" },
+    "full.log": "EventID 4720: New user helpdesk_temp99 created by jdoe with SeDebugPrivilege on DC-01 at 14:02:57"
+  },
+  {
+    "id": "alert-b02-008",
+    "@timestamp": "2024-11-16T22:14:08.000Z",
+    "rule": { "id": "87050", "level": 11, "description": "Unusual large outbound data transfer detected" },
+    "agent": { "name": "web-server-01", "ip": "192.168.1.50", "id": "001" },
+    "data": { "srcip": "192.168.1.50", "dstip": "185.220.101.47", "bytes_out": "2147483648", "protocol": "HTTPS", "dstport": "443" },
+    "full.log": "Zeek conn.log: 192.168.1.50 → 185.220.101.47:443 orig_bytes=2147483648 (2GB) duration=847s"
+  },
+  {
+    "id": "alert-b02-009",
+    "@timestamp": "2024-11-16T16:33:22.000Z",
+    "rule": { "id": "87200", "level": 15, "description": "YARA rule match: known malware hash detected on endpoint" },
+    "agent": { "name": "workstation-sales-05", "ip": "192.168.1.105", "id": "005" },
+    "data": { "yara_rule": "Cobalt_Strike_Beacon_v4", "sha256": "5f4dcc3b5aa765d61d8327deb882cf99", "file_path": "C:\\Users\\msmith\\AppData\\Roaming\\update.exe", "dstuser": "msmith" },
+    "full.log": "YARA: Rule Cobalt_Strike_Beacon_v4 matched file C:\\Users\\msmith\\AppData\\Roaming\\update.exe sha256=5f4dcc3b5aa765d61d8327deb882cf99"
+  },
+  {
+    "id": "alert-b02-010",
+    "@timestamp": "2024-11-16T09:07:14.000Z",
+    "rule": { "id": "5551", "level": 10, "description": "Multiple failed SSH/RDP login attempts — brute force attempt" },
+    "agent": { "name": "rdp-gateway-01", "ip": "192.168.1.5", "id": "003" },
+    "data": { "srcip": "103.42.58.211", "dstport": "3389", "failed_attempts": "312", "dstuser": "Administrator" },
+    "full.log": "312 failed RDP login attempts for Administrator from 103.42.58.211 in 180 seconds on rdp-gateway-01"
+  }
+]

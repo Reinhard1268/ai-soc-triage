@@ -1,0 +1,31 @@
+{
+  "alert_id": "demo-c2-001",
+  "severity": "CRITICAL",
+  "confidence": 0.96,
+  "classification": "Active C2 Beaconing — Fully Compromised Endpoint",
+  "mitre_technique": "T1071.001",
+  "mitre_technique_name": "Web Protocols (C2 over HTTPS)",
+  "summary": "Host 192.168.1.105 has been beaconing to C2 server 45.142.212.100:443 every 60 seconds with only 2% jitter for 72 hours, detected by the Zeek NSM sensor deployed in Project 5. This highly automated low-jitter pattern is characteristic of an active malware implant maintaining persistent C2 communication. The host has been compromised for at least 72 hours and requires immediate isolation and full memory forensics.",
+  "recommended_actions": [
+    "1. Immediately isolate 192.168.1.105 from the network",
+    "2. Block 45.142.212.100 at the firewall and check all other hosts for connections to this IP via Zeek logs",
+    "3. Full memory forensics on 192.168.1.105 to recover malware family and C2 config",
+    "4. Check threat intelligence feeds for 45.142.212.100 to identify threat actor and campaign",
+    "5. Review all data transfers from 192.168.1.105 in the past 72 hours for exfiltration via Project 5 Zeek logs"
+  ],
+  "evidence_summary": {
+    "key_indicators": "45.142.212.100:443, 60s beacon interval, 2% jitter, 72 connections, 192.168.1.105",
+    "attack_stage": "Command and Control",
+    "urgency": "IMMEDIATE"
+  },
+  "enrichment_needed": ["geoip", "reputation", "user_history", "endpoint_history"],
+  "escalate_to_human": true,
+  "is_false_positive": false,
+  "fp_probability": 0.02,
+  "triage_time_seconds": 3.7,
+  "thehive_case_created": true,
+  "thehive_case_id": "~126",
+  "final_verdict": "ESCALATE",
+  "pipeline_stages": ["triage", "enrichment", "fp_analysis", "thehive_push"],
+  "total_pipeline_time_seconds": 6.3
+}

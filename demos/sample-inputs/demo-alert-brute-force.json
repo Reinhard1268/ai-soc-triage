@@ -1,0 +1,23 @@
+{
+  "id": "demo-bf-001",
+  "@timestamp": "2024-11-20T02:34:12.000Z",
+  "rule": {
+    "id": "5710",
+    "level": 12,
+    "description": "SSHD brute force attack followed by successful login",
+    "groups": ["authentication_success", "ssh", "brute_force"]
+  },
+  "agent": {
+    "id": "001",
+    "name": "web-server-01",
+    "ip": "192.168.1.50"
+  },
+  "data": {
+    "srcip": "45.33.32.156",
+    "dstport": "22",
+    "dstuser": "root",
+    "failed_attempts_before_success": "47",
+    "attack_duration_seconds": "120"
+  },
+  "full.log": "sshd[1234]: Accepted password for root from 45.33.32.156 port 54321 ssh2 [after 47 failed attempts in 120 seconds]"
+}

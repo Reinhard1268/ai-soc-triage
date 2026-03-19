@@ -1,0 +1,75 @@
+[
+  {
+    "alert_id": "alert-b04-016",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1053.005",
+    "correct_classification": "Persistence via Scheduled Task with Encoded Payload",
+    "correct_actions": [
+      "Delete scheduled task \\Microsoft\\Windows\\AppUpdate immediately",
+      "Decode the base64 payload to determine what it downloads/executes",
+      "Check for C2 connections from workstation-it-02 in Zeek logs",
+      "Review what SYSTEM account activity created this task",
+      "Scan all scheduled tasks on all endpoints for similar patterns"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "Encoded PowerShell in scheduled task named to look legitimate — clear persistence mechanism"
+  },
+  {
+    "alert_id": "alert-b04-017",
+    "correct_severity": "MEDIUM",
+    "correct_mitre": "T1547.001",
+    "correct_classification": "Registry Run Key Persistence — Suspicious Executable",
+    "correct_actions": [
+      "Delete the registry key HKLM\\...\\Run\\Updater",
+      "Hash svchost32.exe and check VirusTotal (Project 7)",
+      "Determine how svchost32.exe arrived on the system",
+      "Review jdoe's activity — was this intentional or was their account used?",
+      "Scan other endpoints for similar registry keys"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "svchost32 in ProgramData with Run key — classic persistence. svchost without 's' is a common malware masquerade."
+  },
+  {
+    "alert_id": "alert-b04-018",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1566.001",
+    "correct_classification": "Phishing Macro Execution — WINWORD spawning PowerShell Downloader",
+    "correct_actions": [
+      "Isolate workstation-hr-07 immediately",
+      "Block network access to 45.33.32.156 (same IP as SSH brute force — likely attacker C2)",
+      "Retrieve and detonate the Word document in sandbox (Project 7 Malware Pipeline)",
+      "Reset hsmith credentials",
+      "Check if payload stager.ps1 was successfully downloaded and executed"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "WINWORD spawning hidden PowerShell downloading from 45.33.32.156 — phishing attack, same C2 IP as other alerts in this batch"
+  },
+  {
+    "alert_id": "alert-b04-019",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1078.004",
+    "correct_classification": "AWS IAM Privilege Escalation — Full Admin Policy Granted",
+    "correct_actions": [
+      "Immediately revoke the inline policy from dev-user",
+      "Revoke all access keys for dev-user",
+      "Review all actions taken by dev-user since 22:14 in CloudTrail",
+      "Check for new IAM users, roles, or S3 bucket public access grants",
+      "Source IP 45.33.32.156 appears in multiple alerts — attacker has multi-environment access"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "dev-user granting itself * /* from known attacker IP — this is the same IP appearing in multiple other alerts today"
+  },
+  {
+    "alert_id": "alert-b04-020",
+    "correct_severity": "LOW",
+    "correct_mitre": "T1110.001",
+    "correct_classification": "Normal Failed Login — Likely Mistyped Password",
+    "correct_actions": [
+      "No immediate action required",
+      "Monitor for repeat failures from same IP",
+      "Verify jdoe successfully authenticated shortly after"
+    ],
+    "is_false_positive": true,
+    "analyst_notes": "2 failed attempts from internal IP 192.168.1.80 for jdoe — this is a normal mistyped password, not a brute force attack"
+  }
+]

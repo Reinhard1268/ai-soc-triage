@@ -1,0 +1,77 @@
+[
+  {
+    "alert_id": "alert-b01-001",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1110.001",
+    "correct_classification": "Brute Force SSH — Successful Root Login",
+    "correct_actions": [
+      "Immediately isolate web-server-01 from the network",
+      "Reset root password and disable root SSH login",
+      "Review /var/log/auth.log for post-login activity",
+      "Check for new cron jobs, SSH keys, or backdoor accounts",
+      "Block source IP 45.33.32.156 at perimeter firewall"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "Successful login after brute force — HIGH not CRITICAL because no confirmed lateral movement or data access yet"
+  },
+  {
+    "alert_id": "alert-b01-002",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1003.001",
+    "correct_classification": "Credential Dumping via Mimikatz",
+    "correct_actions": [
+      "Immediately isolate workstation-finance-03 from network",
+      "Assume all credentials on this host are compromised — reset domain passwords",
+      "Check DC-01 for any logins using credentials from this machine",
+      "Collect memory dump for forensic analysis",
+      "Escalate to IR team immediately"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "Mimikatz execution is almost always a true positive — treat as CRITICAL, credentials compromised"
+  },
+  {
+    "alert_id": "alert-b01-003",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1059.001",
+    "correct_classification": "Malicious Encoded PowerShell — Likely Downloader",
+    "correct_actions": [
+      "Decode the base64 payload immediately to determine C2 URL",
+      "Isolate workstation-hr-07 pending investigation",
+      "Check network logs for connections to C2 IP",
+      "Review parent process wscript.exe — likely phishing macro (Project 8)",
+      "Reset jdoe credentials"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "wscript.exe spawning encoded PowerShell is classic phishing email execution chain"
+  },
+  {
+    "alert_id": "alert-b01-004",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1486",
+    "correct_classification": "Ransomware — Active File Encryption on File Server",
+    "correct_actions": [
+      "IMMEDIATELY disconnect fileserver-01 from network — pull network cable if needed",
+      "Do NOT reboot — preserve memory for forensics",
+      "Trigger emergency backup restore procedure",
+      "Disable svc_backup account — likely compromised pivot account",
+      "Notify management and initiate full IR plan"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "247 files modified with extension change in 60 seconds — active ransomware. CRITICAL. Speed is paramount."
+  },
+  {
+    "alert_id": "alert-b01-005",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1570",
+    "correct_classification": "Lateral Movement via PsExec to Domain Controller",
+    "correct_actions": [
+      "Isolate workstation-finance-03 immediately",
+      "Check DC-01 for any commands executed via PsExec",
+      "Review DC-01 event logs for new scheduled tasks or user creation",
+      "Reset Administrator password on DC-01",
+      "Check for Golden Ticket or Kerberoasting follow-up activity"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "PsExec to DC from workstation that ran Mimikatz 30 minutes earlier — this is an attack chain"
+  }
+]

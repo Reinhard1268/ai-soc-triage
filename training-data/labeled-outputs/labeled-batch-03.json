@@ -1,0 +1,77 @@
+[
+  {
+    "alert_id": "alert-b03-011",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1071.004",
+    "correct_classification": "DNS Tunneling — Data Exfiltration via DNS",
+    "correct_actions": [
+      "Block DNS queries to *.attacker.io and *.iodine.* at DNS firewall",
+      "Isolate 192.168.1.103 — likely compromised (cross-reference with PsExec alert)",
+      "Capture and analyze DNS query content for exfiltrated data",
+      "Review all DNS logs from 192.168.1.103 for past 24 hours",
+      "Deploy DNS RPZ (Response Policy Zone) to block future tunneling domains"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "847 queries with 220 byte average to iodine subdomain — textbook DNS tunneling. Same host as PsExec alert — attack chain."
+  },
+  {
+    "alert_id": "alert-b03-012",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1071.001",
+    "correct_classification": "C2 Beaconing — Active Command and Control Established",
+    "correct_actions": [
+      "Immediately isolate 192.168.1.105 from network",
+      "Block 45.142.212.100 at firewall — check for other hosts contacting this IP",
+      "Memory forensics on 192.168.1.105 to recover malware and C2 config",
+      "Check threat intel for 45.142.212.100 — likely known C2 infrastructure",
+      "Determine initial access vector — review Project 8 phishing logs"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "72 hours of beaconing with 2% jitter — highly automated C2. This host is fully compromised."
+  },
+  {
+    "alert_id": "alert-b03-013",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1078.004",
+    "correct_classification": "AWS Root Account Login Without MFA — Active Cloud Compromise",
+    "correct_actions": [
+      "Immediately revoke all active root account sessions in AWS console",
+      "Enable MFA on root account if not set — change root password now",
+      "Review all CloudTrail events for root account in past 24 hours",
+      "Check for new IAM users, access keys, or S3 bucket policy changes",
+      "Engage AWS Security team and escalate to cloud IR procedure"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "Root login without MFA at 3am from non-corporate IP to ca-central-1 — full cloud compromise possible"
+  },
+  {
+    "alert_id": "alert-b03-014",
+    "correct_severity": "HIGH",
+    "correct_mitre": "T1078.004",
+    "correct_classification": "Azure AD Impossible Travel — Credential Compromise of CEO Account",
+    "correct_actions": [
+      "Revoke all active Azure AD sessions for ceo@company.ca immediately",
+      "Reset CEO password and re-enroll MFA",
+      "Review all Office 365 / Azure activity from Moscow session",
+      "Check for email forwarding rules, new OAuth app consents, or SharePoint access",
+      "Notify CEO and executive team — potential executive phishing/credential theft"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "CEO account traveling Toronto to Moscow in 12 minutes — credential compromised. Extremely sensitive."
+  },
+  {
+    "alert_id": "alert-b03-015",
+    "correct_severity": "CRITICAL",
+    "correct_mitre": "T1611",
+    "correct_classification": "Container Escape Attempt — Privilege Escalation to Host",
+    "correct_actions": [
+      "Immediately stop and remove container a1b2c3d4e5f6",
+      "Inspect docker-host-01 /etc/shadow and other host files for access",
+      "Check if container was already escaped — review host process list",
+      "Audit all running privileged containers — remove unnecessary privileges",
+      "Update container security policy — prohibit host mounts in production"
+    ],
+    "is_false_positive": false,
+    "analyst_notes": "nginx container reading /etc/shadow via privileged mount — clear container escape attempt"
+  }
+]

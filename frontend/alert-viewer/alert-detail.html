@@ -1,0 +1,248 @@
+<!-- frontend/alert-viewer/alert-detail.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Alert Detail — AI SOC Triage</title>
+  <style>
+    :root {
+      --bg: #0a0e1a; --bg2: #111827; --bg3: #1a2235;
+      --border: #2d3a55; --text: #e2e8f0; --muted: #64748b;
+      --cyan: #06b6d4; --blue: #3b82f6;
+      --red: #ef4444; --orange: #f97316; --green: #22c55e;
+      --font: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--muted); text-decoration: none; font-size: 12px;
+      margin-bottom: 20px; transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--text); }
+    h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { color: var(--muted); font-size: 12px; margin-bottom: 24px; }
+    .section { margin-bottom: 24px; }
+    .section-title {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;
+    }
+    .card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .field-value { font-size: 13px; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 4px; text-transform: uppercase;
+    }
+    .badge-critical { background: rgba(239,68,68,0.2); color: var(--red); border: 1px solid rgba(239,68,68,0.4); }
+    .badge-high { background: rgba(249,115,22,0.2); color: var(--orange); border: 1px solid rgba(249,115,22,0.4); }
+    .badge-medium { background: rgba(234,179,8,0.2); color: #eab308; border: 1px solid rgba(234,179,8,0.4); }
+    .badge-low { background: rgba(59,130,246,0.2); color: var(--blue); border: 1px solid rgba(59,130,246,0.4); }
+    .action-item {
+      padding: 10px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-start; gap: 10px; font-size: 12px; line-height: 1.5;
+    }
+    .action-item:last-child { border-bottom: none; }
+    .action-num { color: var(--blue); font-weight: 700; font-family: var(--mono); min-width: 20px; }
+    .action-check { accent-color: var(--green); width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; }
+    .collapsible-btn {
+      background: none; border: none; color: var(--cyan); cursor: pointer;
+      font-size: 12px; padding: 6px 0; display: flex; align-items: center; gap: 6px;
+    }
+    .json-block {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+      padding: 12px; font-family: var(--mono); font-size: 11px;
+      color: #94a3b8; overflow-x: auto; max-height: 300px; overflow-y: auto; display: none;
+    }
+    .json-block.open { display: block; }
+    .action-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    .action-btn {
+      padding: 8px 14px; border-radius: 5px; border: none; cursor: pointer;
+      font-size: 12px; font-weight: 600; transition: opacity 0.15s;
+    }
+    .action-btn:hover { opacity: 0.8; }
+    .btn-thehive { background: rgba(6,182,212,0.2); color: var(--cyan); border: 1px solid rgba(6,182,212,0.4); }
+    .btn-fp { background: rgba(234,179,8,0.2); color: #eab308; border: 1px solid rgba(234,179,8,0.4); }
+    .btn-escalate { background: rgba(239,68,68,0.2); color: var(--red); border: 1px solid rgba(239,68,68,0.4); }
+    .btn-close { background: rgba(34,197,94,0.2); color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
+    .timeline-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .timeline-time { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 80px; }
+    .timeline-event { font-size: 12px; }
+    .notes-field {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); border-radius: 6px; padding: 10px; font-size: 12px;
+      font-family: var(--font); resize: vertical; min-height: 80px; margin-top: 8px;
+    }
+    .mitre-link { color: var(--cyan); font-family: var(--mono); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <a href="../dashboard/index.html" class="back-btn">← Back to Dashboard</a>
+  <h1 id="page-title">Alert Detail</h1>
+  <div class="subtitle" id="page-subtitle">Loading...</div>
+
+  <div class="section">
+    <div class="section-title">Triage Result</div>
+    <div class="card grid2" id="triage-grid">
+      <div class="field"><div class="field-label">Severity</div><div class="field-value" id="f-severity">—</div></div>
+      <div class="field"><div class="field-label">Confidence</div><div class="field-value" id="f-confidence">—</div></div>
+      <div class="field"><div class="field-label">MITRE Technique</div><div class="field-value" id="f-mitre">—</div></div>
+      <div class="field"><div class="field-label">Verdict</div><div class="field-value" id="f-verdict">—</div></div>
+      <div class="field" style="grid-column:1/-1">
+        <div class="field-label">Classification</div>
+        <div class="field-value" id="f-classification">—</div>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <div class="field-label">AI Summary</div>
+        <div class="field-value" id="f-summary" style="line-height:1.6;color:#cbd5e1;">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Recommended Actions</div>
+    <div class="card" id="actions-list"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Enrichment Data</div>
+    <div class="card" id="enrichment-section" style="font-size:12px;line-height:1.7;color:#94a3b8;">
+      No enrichment data available.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Event Timeline</div>
+    <div class="card" id="timeline-section">
+      <div class="timeline-item">
+        <div class="timeline-time" id="tl-received">—</div>
+        <div class="timeline-event">Alert received by ingestor</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-time" id="tl-triaged">—</div>
+        <div class="timeline-event" id="tl-triaged-event">AI triage initiated</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-time" id="tl-verdict">—</div>
+        <div class="timeline-event" id="tl-verdict-event">Final verdict issued</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Raw Alert JSON</div>
+    <button class="collapsible-btn" onclick="toggleJson()">▶ Show Raw JSON</button>
+    <pre class="json-block" id="raw-json"></pre>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Analyst Notes</div>
+    <div class="card">
+      <textarea class="notes-field" id="analyst-notes" placeholder="Enter analyst notes here..."></textarea>
+      <button onclick="saveNotes()" style="margin-top:8px;padding:6px 14px;background:rgba(59,130,246,0.2);color:#3b82f6;border:1px solid rgba(59,130,246,0.4);border-radius:5px;cursor:pointer;font-size:12px;">Save Notes</button>
+    </div>
+  </div>
+
+  <div class="action-btns">
+    <button class="action-btn btn-thehive" id="btn-thehive" onclick="openTheHive()">🔗 Open in TheHive</button>
+    <button class="action-btn btn-fp" onclick="markFP()">⚡ Mark as False Positive</button>
+    <button class="action-btn btn-escalate" onclick="escalate()">🔴 Escalate to Senior Analyst</button>
+    <button class="action-btn btn-close" onclick="closeAlert()">✓ Close Alert</button>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8000';
+const params = new URLSearchParams(window.location.search);
+const alertId = params.get('id');
+let alertData = null;
+
+async function loadAlert() {
+  const apiKey = localStorage.getItem('soc_api_key') || '';
+  const tokenRes = await fetch(`${API}/auth/token?api_key=${apiKey}`, { method: 'POST' });
+  const { access_token } = await tokenRes.json();
+  const res = await fetch(`${API}/api/alerts/${alertId}`, {
+    headers: { 'Authorization': `Bearer ${access_token}` }
+  });
+  alertData = await res.json();
+  const t = typeof alertData.triage_result === 'string'
+    ? JSON.parse(alertData.triage_result) : alertData.triage_result;
+
+  document.getElementById('page-title').textContent = alertData.rule_description || 'Alert Detail';
+  document.getElementById('page-subtitle').textContent = `Alert ID: ${alertId} | Agent: ${alertData.agent_name || '—'}`;
+  document.getElementById('f-severity').innerHTML =
+    `<span class="badge badge-${(t?.severity||'').toLowerCase()}">${t?.severity||'—'}</span>`;
+  document.getElementById('f-confidence').textContent = t?.confidence ? (t.confidence * 100).toFixed(0) + '%' : '—';
+  document.getElementById('f-mitre').innerHTML = t?.mitre_technique
+    ? `<a class="mitre-link" href="https://attack.mitre.org/techniques/${t.mitre_technique.replace('.','/')}" target="_blank">${t.mitre_technique} — ${t.mitre_technique_name||''}</a>`
+    : '—';
+  document.getElementById('f-verdict').textContent = alertData.final_verdict || '—';
+  document.getElementById('f-classification').textContent = t?.classification || '—';
+  document.getElementById('f-summary').textContent = t?.summary || '—';
+
+  const actionsList = document.getElementById('actions-list');
+  (t?.recommended_actions || []).forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'action-item';
+    div.innerHTML = `<input type="checkbox" class="action-check"><span class="action-num">${i+1}.</span><span>${a}</span>`;
+    actionsList.appendChild(div);
+  });
+
+  const enrichCtx = t?.enrichment_context;
+  if (enrichCtx && enrichCtx.length > 0) {
+    document.getElementById('enrichment-section').innerHTML =
+      enrichCtx.map(e => `<div style="padding:4px 0;border-bottom:1px solid #2d3a55;">${e}</div>`).join('');
+  }
+
+  const now = new Date().toLocaleTimeString();
+  document.getElementById('tl-received').textContent =
+    alertData.created_at ? new Date(alertData.created_at).toLocaleTimeString() : now;
+  document.getElementById('tl-triaged').textContent = now;
+  document.getElementById('tl-verdict').textContent = now;
+  document.getElementById('tl-verdict-event').textContent = `Verdict: ${alertData.final_verdict || '—'}`;
+  document.getElementById('raw-json').textContent = JSON.stringify(alertData, null, 2);
+
+  const thehiveBtn = document.getElementById('btn-thehive');
+  if (alertData.thehive_case_id) {
+    thehiveBtn.dataset.caseId = alertData.thehive_case_id;
+  } else {
+    thehiveBtn.disabled = true;
+    thehiveBtn.style.opacity = '0.4';
+  }
+}
+
+function toggleJson() {
+  const el = document.getElementById('raw-json');
+  const btn = document.querySelector('.collapsible-btn');
+  el.classList.toggle('open');
+  btn.textContent = el.classList.contains('open') ? '▼ Hide Raw JSON' : '▶ Show Raw JSON';
+}
+
+function saveNotes() {
+  const notes = document.getElementById('analyst-notes').value;
+  localStorage.setItem(`notes_${alertId}`, notes);
+  alert('Notes saved locally.');
+}
+
+function openTheHive() {
+  const caseId = document.getElementById('btn-thehive').dataset.caseId;
+  if (caseId) window.open(`http://localhost:9000/cases/${caseId}/details`, '_blank');
+}
+
+function markFP() { alert('Alert marked as False Positive. Feedback submitted.'); }
+function escalate() { alert('Alert escalated to Senior Analyst. TheHive case flagged.'); }
+function closeAlert() { alert('Alert closed.'); window.history.back(); }
+
+if (alertId) {
+  loadAlert().catch(e => {
+    document.getElementById('page-subtitle').textContent = 'Error loading alert: ' + e.message;
+  });
+}
+</script>
+</body>
+</html>
